@@ -3,6 +3,7 @@ const { sendJson, sendError, readBody } = require('../utils/http');
 const { normalizePhone } = require('../utils/phone');
 const { now } = require('../utils/dates');
 const { calculatePrice, invoiceLine } = require('../pricing');
+const { notifyReturned } = require('../notify');
 
 function readOrder(db, id) {
   return db.prepare(`SELECT d.*, k.name AS customer_name, k.phone, k.member
@@ -53,14 +54,15 @@ function handleGetOrder({ res, db, params }) {
   sendJson(res, 200, { ...toJson(d), invoice });
 }
 
-// POST /orders/:id/return -> khách nhận đồ, ghi giờ trả
+// POST /orders/:id/return -> khách nhận đồ, ghi giờ trả, nhắn tin báo khách
 function handleReturnOrder({ res, db, params }) {
   const id = Number(params[0]);
   const order = readOrder(db, id);
   if (!order) return sendError(res, 404, 'ORDER_NOT_FOUND', 'Không có đơn này');
   if (order.status === 'returned') return sendError(res, 409, 'ALREADY_RETURNED', 'Đơn này đã trả');
-  const returnedAt = now();
+  const returnedAt = new Date().toISOString();
   db.prepare('UPDATE orders SET status = ?, returned_at = ? WHERE id = ?').run('returned', returnedAt, id);
+  notifyReturned({ phone: order.phone }, { id, amount: order.amount, returned_at: returnedAt });
   sendJson(res, 200, toJson(readOrder(db, id)));
 }
 
