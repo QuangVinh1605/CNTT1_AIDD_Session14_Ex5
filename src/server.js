@@ -9,6 +9,7 @@ const report = require('./routes/report');
 // [phương thức, đường dẫn, hàm xử lý]; nhóm trong ngoặc của đường dẫn đi vào params.
 const ROUTES = [
   ['GET', /^\/customers\/(\d+)$/, customer.handleGetCustomer],
+  ['GET', /^\/customers$/, customer.handleFindCustomer],
   ['POST', /^\/orders$/, order.handleCreateOrder],
   ['GET', /^\/orders\/(\d+)$/, order.handleGetOrder],
   ['POST', /^\/orders\/(\d+)\/return$/, order.handleReturnOrder],
